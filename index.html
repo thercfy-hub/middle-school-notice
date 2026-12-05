@@ -35,7 +35,7 @@
   .card .meta { font-size: 12px; color: #aaa; margin-top: 10px; }
   .card .actions { display: flex; gap: 8px; margin-top: 10px; }
   .card .actions button { background: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 5px 12px; font-family: inherit; font-size: 13px; color: #888; }
-  .card .link-btn { display: block; width: 100%; margin-top: 12px; background: #2f6fd0; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: inherit; font-size: 16px; text-align: center; }
+  .card .link-btn { display: block; width: 100%; margin-top: 12px; background: #2f6fd0; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: inherit; font-size: 16px; text-align: center; text-decoration: none; }
   /* 일정 / 행사 */
   .day { display: flex; gap: 12px; align-items: flex-start; }
   .day .d { width: 52px; flex-shrink: 0; text-align: center; background: #2f6fd0; color: #fff; border-radius: 10px; padding: 8px 0; }
@@ -203,6 +203,13 @@ let admin = false; // 비밀 탭(로고 5번)으로만 켜지는 관리자 모�
 let editingId = null;
 let writeType = 'notice';
 
+function normUrl(u) {
+  u = (u || '').trim();
+  if (!u) return '';
+  if (/^https?:\/\//i.test(u)) return u;
+  return 'https://' + u;
+}
+
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 function fmtDate(d) {
   if (!d) return '';
@@ -230,7 +237,7 @@ function render() {
     const actions = admin ? '<div class="actions"><button data-act="edit" data-id="' + p.id + '">수정</button><button data-act="del" data-id="' + p.id + '">삭제</button></div>' : '';
     if (p.type === 'notice') {
       const tagCls = p.tag === '중요' ? 'tag red' : 'tag';
-      const linkBtn = p.link ? '<button class="link-btn" data-url="' + esc(p.link) + '">' + esc(p.linkLabel || '바로가기') + '</button>' : '';
+      const linkBtn = p.link ? '<a class="link-btn" href="' + esc(normUrl(p.link)) + '" target="_blank" rel="noopener">' + esc(p.linkLabel || '바로가기') + '</a>' : '';
       return '<div class="card">' + (p.tag ? '<span class="' + tagCls + '">' + esc(p.tag) + '</span>' : '') +
         '<h2>' + esc(p.title) + '</h2><p>' + esc(p.content) + '</p>' +
         '<div class="meta">' + esc(fmtDate(p.date)) + '</div>' + linkBtn + actions + '</div>';
@@ -260,12 +267,10 @@ document.getElementById('tabs').addEventListener('click', e => {
   render();
 });
 
-// 목록 액션 (수정/삭제/유튜브/링크)
+// 목록 액션 (수정/삭제/유튜브)
 document.getElementById('list').addEventListener('click', e => {
   const yt = e.target.closest('.yt');
   if (yt) { window.open(yt.dataset.url, '_blank'); return; }
-  const lb = e.target.closest('.link-btn');
-  if (lb) { window.open(lb.dataset.url, '_blank'); return; }
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const id = btn.dataset.id;
@@ -406,7 +411,7 @@ document.getElementById('post-btn').addEventListener('click', () => {
   if (writeType === 'notice') {
     base.tag = document.getElementById('f-tag').value.trim();
     base.content = document.getElementById('f-content').value.trim();
-    base.link = document.getElementById('f-link').value.trim();
+    base.link = normUrl(document.getElementById('f-link').value);
     base.linkLabel = document.getElementById('f-link-label').value.trim();
   } else if (writeType === 'worship') {
     base.verse = document.getElementById('f-verse').value.trim();
