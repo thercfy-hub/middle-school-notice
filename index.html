@@ -35,6 +35,7 @@
   .card .meta { font-size: 12px; color: #aaa; margin-top: 10px; }
   .card .actions { display: flex; gap: 8px; margin-top: 10px; }
   .card .actions button { background: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 5px 12px; font-family: inherit; font-size: 13px; color: #888; }
+  .card .link-btn { display: block; width: 100%; margin-top: 12px; background: #2f6fd0; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: inherit; font-size: 16px; text-align: center; }
   /* 일정 / 행사 */
   .day { display: flex; gap: 12px; align-items: flex-start; }
   .day .d { width: 52px; flex-shrink: 0; text-align: center; background: #2f6fd0; color: #fff; border-radius: 10px; padding: 8px 0; }
@@ -138,6 +139,11 @@
         <label>내용</label>
         <textarea id="f-content" placeholder="내용을 적어주세요"></textarea>
       </div>
+      <div id="field-link" style="display:none">
+        <label>링크 (선택)</label>
+        <input type="text" id="f-link" placeholder="예: https://forms.gle/xxxx">
+        <input type="text" id="f-link-label" placeholder="버튼 글자 (예: 신청하기)" style="margin-top:8px">
+      </div>
       <div id="field-songs" style="display:none">
         <label>찬양 목록</label>
         <div id="song-list"></div>
@@ -156,7 +162,7 @@ const TAB_NAMES = { notice: '공지', schedule: '일정', event: '행사', worsh
 function seed() {
   return [
     { id: 'n1', type: 'notice', tag: '중요', title: '12월 성탄 예배 안내', content: '12월 25일 성탄 예배는 오전 11시에 본당에서 드려요. 중등부는 10시 30분까지 와주세요.', date: '2026-12-05', createdAt: 3 },
-    { id: 'n2', type: 'notice', tag: '모집', title: '겨울 수련회 신청 안내', content: '겨울 수련회 신청을 받아요. 12월 20일까지 신청해주세요. 장소와 준비물은 신청 후에 알려드릴게요.', date: '2026-12-03', createdAt: 2 },
+    { id: 'n2', type: 'notice', tag: '모집', title: '겨울 수련회 신청 안내', content: '겨울 수련회 신청을 받아요. 12월 20일까지 신청해주세요. 장소와 준비물은 신청 후에 알려드릴게요.', date: '2026-12-03', link: 'https://forms.gle/xxxx', linkLabel: '신청하기', createdAt: 2 },
     { id: 'n3', type: 'notice', tag: '모집', title: '중등부 찬양팀 모집', content: '찬양팀에서 함께 섬길 친구를 모집해요. 악기나 노래에 관심 있는 친구는 선생님께 말해주세요.', date: '2026-12-01', createdAt: 1 },
     { id: 's1', type: 'schedule', day: '일', daySub: '매주', title: '주일 예배', content: '오전 11시 · 본당\n중등부 모임 오후 1시 · 중등부실', date: '', createdAt: 4 },
     { id: 's2', type: 'schedule', day: '수', daySub: '매주', title: '수요 예배', content: '오후 7시 30분 · 본당', date: '', createdAt: 3 },
@@ -224,9 +230,10 @@ function render() {
     const actions = admin ? '<div class="actions"><button data-act="edit" data-id="' + p.id + '">수정</button><button data-act="del" data-id="' + p.id + '">삭제</button></div>' : '';
     if (p.type === 'notice') {
       const tagCls = p.tag === '중요' ? 'tag red' : 'tag';
+      const linkBtn = p.link ? '<button class="link-btn" data-url="' + esc(p.link) + '">' + esc(p.linkLabel || '바로가기') + '</button>' : '';
       return '<div class="card">' + (p.tag ? '<span class="' + tagCls + '">' + esc(p.tag) + '</span>' : '') +
         '<h2>' + esc(p.title) + '</h2><p>' + esc(p.content) + '</p>' +
-        '<div class="meta">' + esc(fmtDate(p.date)) + '</div>' + actions + '</div>';
+        '<div class="meta">' + esc(fmtDate(p.date)) + '</div>' + linkBtn + actions + '</div>';
     }
     if (p.type === 'schedule' || p.type === 'event') {
       const cls = p.type === 'event' ? 'card day event' : 'card day';
@@ -253,10 +260,12 @@ document.getElementById('tabs').addEventListener('click', e => {
   render();
 });
 
-// 목록 액션 (수정/삭제/유튜브)
+// 목록 액션 (수정/삭제/유튜브/링크)
 document.getElementById('list').addEventListener('click', e => {
   const yt = e.target.closest('.yt');
   if (yt) { window.open(yt.dataset.url, '_blank'); return; }
+  const lb = e.target.closest('.link-btn');
+  if (lb) { window.open(lb.dataset.url, '_blank'); return; }
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const id = btn.dataset.id;
@@ -285,6 +294,8 @@ function openWrite(type, post) {
     document.getElementById('f-title').value = post.title || '';
     document.getElementById('f-verse').value = post.verse || '';
     document.getElementById('f-content').value = post.content || '';
+    document.getElementById('f-link').value = post.link || '';
+    document.getElementById('f-link-label').value = post.linkLabel || '';
     if (post.type === 'worship') renderSongInputs(post.songs || []);
   } else {
     document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
@@ -292,6 +303,8 @@ function openWrite(type, post) {
     document.getElementById('f-title').value = '';
     document.getElementById('f-verse').value = '';
     document.getElementById('f-content').value = '';
+    document.getElementById('f-link').value = '';
+    document.getElementById('f-link-label').value = '';
     renderSongInputs([{ name: '', url: '' }, { name: '', url: '' }, { name: '', url: '' }]);
   }
   document.getElementById('write').classList.add('open');
@@ -304,6 +317,7 @@ function syncWriteFields() {
   document.getElementById('field-songs').style.display = isW ? '' : 'none';
   document.getElementById('field-content').style.display = isW ? 'none' : '';
   document.getElementById('field-tag').style.display = writeType === 'notice' ? '' : 'none';
+  document.getElementById('field-link').style.display = writeType === 'notice' ? '' : 'none';
   document.getElementById('label-date').textContent = isW ? '예배 날짜' : '날짜';
   document.getElementById('label-title').textContent = isW ? '제목 (설교 제목)' : '제목';
   if (isW && !document.getElementById('song-list').children.length) {
@@ -392,6 +406,8 @@ document.getElementById('post-btn').addEventListener('click', () => {
   if (writeType === 'notice') {
     base.tag = document.getElementById('f-tag').value.trim();
     base.content = document.getElementById('f-content').value.trim();
+    base.link = document.getElementById('f-link').value.trim();
+    base.linkLabel = document.getElementById('f-link-label').value.trim();
   } else if (writeType === 'worship') {
     base.verse = document.getElementById('f-verse').value.trim();
     base.songs = readSongs();
