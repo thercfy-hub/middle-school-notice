@@ -1,0 +1,1 @@
+{"background_color":"#f7f8fa","description":"중등부 알림장 — 공지·일정·행사·예배","display":"standalone","icons":[{"sizes":"192x192","src":"icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icon-512.png","type":"image/png"}],"name":"중등부 알림장","short_name":"알림장","start_url":"./index.html","theme_color":"#2f6fd0"}

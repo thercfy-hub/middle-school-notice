@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>중등부 알림장</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f6fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +17,10 @@
   body { font-family: 'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #f7f8fa; color: #222; }
   #app { max-width: 520px; margin: 0 auto; min-height: 100%; background: #f7f8fa; display: flex; flex-direction: column; position: relative; }
   header { padding: 20px 20px 14px; background: #fff; border-bottom: 1px solid #e8e8ea; position: sticky; top: 0; z-index: 10; }
-  header h1 { font-size: 26px; font-weight: 400; }
+  header .top { display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 26px; font-weight: 400; flex: 1; }
+  #install-btn { display: none; flex-shrink: 0; background: #e8f0fe; color: #2f6fd0; border: 1px solid #c8dbf8; border-radius: 999px; padding: 7px 13px; font-family: inherit; font-size: 14px; }
+  #install-btn.show { display: block; }
   header p { font-size: 13px; color: #999; margin-top: 4px; }
   .tabs { display: flex; background: #fff; border-bottom: 1px solid #e8e8ea; padding: 0 8px; position: sticky; top: 85px; z-index: 10; }
   .tabs button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 12px 0 10px; font-family: inherit; font-size: 16px; color: #999; }
@@ -79,7 +87,10 @@
 <body>
 <div id="app">
   <header>
-    <h1 id="logo">📢 중등부 알림장</h1>
+    <div class="top">
+      <h1 id="logo">📢 중등부 알림장</h1>
+      <button id="install-btn">앱 설치</button>
+    </div>
     <p id="today"></p>
   </header>
   <div class="tabs" id="tabs">
@@ -413,6 +424,42 @@ document.getElementById('post-btn').addEventListener('click', () => {
   closeWrite();
   tab = writeType;
   render();
+});
+
+// PWA: 서비스 워커 등록 + 앱 설치 버튼
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let deferredPrompt = null;
+const installBtn = document.getElementById('install-btn');
+if (!isStandalone) {
+  if (isIOS) {
+    installBtn.classList.add('show');
+  }
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.classList.add('show');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    installBtn.classList.remove('show');
+  });
+}
+installBtn.addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const r = await deferredPrompt.userChoice;
+    if (r.outcome === 'accepted') { deferredPrompt = null; installBtn.classList.remove('show'); }
+    return;
+  }
+  if (isIOS) {
+    alert('아이폰은 사파리에서 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 눌러주세요.');
+    return;
+  }
+  alert('이 브라우저에서는 앱 설치를 지원하지 않아요. 크롬 브라우저로 열어주세요.');
 });
 
 render();
