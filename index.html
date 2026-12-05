@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>중등부 알림장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { font-family: 'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #f7f8fa; color: #222; }
+  #app { max-width: 520px; margin: 0 auto; min-height: 100%; background: #f7f8fa; display: flex; flex-direction: column; position: relative; }
+  header { padding: 20px 20px 14px; background: #fff; border-bottom: 1px solid #e8e8ea; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 26px; font-weight: 400; }
+  header p { font-size: 13px; color: #999; margin-top: 4px; }
+  .tabs { display: flex; background: #fff; border-bottom: 1px solid #e8e8ea; padding: 0 8px; position: sticky; top: 85px; z-index: 10; }
+  .tabs button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 12px 0 10px; font-family: inherit; font-size: 16px; color: #999; }
+  .tabs button.on { color: #2f6fd0; border-bottom-color: #2f6fd0; }
+  #list { flex: 1; padding: 14px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+  .empty { text-align: center; color: #aaa; font-size: 15px; padding: 60px 0; line-height: 1.8; }
+  .card { background: #fff; border: 1px solid #e8e8ea; border-radius: 12px; padding: 15px 16px; }
+  .card .tag { display: inline-block; font-size: 12px; color: #2f6fd0; background: #e8f0fe; border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
+  .card .tag.red { color: #c0392b; background: #fdecea; }
+  .card h2 { font-size: 18px; font-weight: 400; line-height: 1.4; }
+  .card p { font-size: 14px; color: #666; line-height: 1.6; margin-top: 6px; white-space: pre-line; }
+  .card .meta { font-size: 12px; color: #aaa; margin-top: 10px; }
+  .card .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .card .actions button { background: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 5px 12px; font-family: inherit; font-size: 13px; color: #888; }
+  /* 일정 / 행사 */
+  .day { display: flex; gap: 12px; align-items: flex-start; }
+  .day .d { width: 52px; flex-shrink: 0; text-align: center; background: #2f6fd0; color: #fff; border-radius: 10px; padding: 8px 0; }
+  .day .d b { display: block; font-size: 19px; font-weight: 400; }
+  .day .d span { font-size: 12px; }
+  .day .info h2 { font-size: 17px; font-weight: 400; }
+  .day .info p { font-size: 13px; color: #777; margin-top: 3px; line-height: 1.5; white-space: pre-line; }
+  .event .d { background: #fff; border: 1px solid #e0e6f0; }
+  .event .d b { color: #2f6fd0; }
+  .event .d span { color: #888; }
+  /* 예배 */
+  .worship .date-line { font-size: 13px; color: #2f6fd0; }
+  .worship h2 { font-size: 20px; margin-top: 6px; }
+  .worship .verse { font-size: 14px; color: #666; margin-top: 6px; line-height: 1.5; }
+  .worship .verse b { color: #333; font-weight: 400; }
+  .song { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px dashed #e8e8ea; }
+  .song:first-of-type { border-top: none; margin-top: 10px; }
+  .song .n { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: #e8f0fe; color: #2f6fd0; text-align: center; line-height: 26px; font-size: 14px; }
+  .song .t { font-size: 16px; color: #333; }
+  .song .part { margin-left: auto; font-size: 12px; color: #aaa; white-space: nowrap; }
+  .song .yt { flex-shrink: 0; height: 26px; border-radius: 8px; background: #ff0000; color: #fff; border: none; font-size: 12px; line-height: 26px; padding: 0 9px; font-family: inherit; }
+  /* FAB — 관리자 모드에서만 보임 */
+  #fab { display: none; position: fixed; right: 18px; bottom: 28px; width: 56px; height: 56px; border-radius: 50%; background: #2f6fd0; color: #fff; border: none; font-size: 28px; box-shadow: 0 4px 14px rgba(47,111,208,0.45); font-family: inherit; z-index: 20; }
+  #fab.show { display: block; }
+  /* 글쓰기 */
+  #write { position: fixed; inset: 0; background: #f7f8fa; z-index: 30; display: none; flex-direction: column; max-width: 520px; margin: 0 auto; }
+  #write.open { display: flex; }
+  #write header { display: flex; align-items: center; gap: 12px; }
+  #write header h1 { flex: 1; }
+  #write header button { background: none; border: none; font-size: 20px; color: #888; font-family: inherit; }
+  #write .body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  #write label { display: block; font-size: 15px; color: #555; margin-bottom: 8px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; padding: 10px 0; border-radius: 10px; border: 1px solid #ddd; background: #fff; font-family: inherit; font-size: 14px; color: #666; }
+  .seg button.on { background: #2f6fd0; border-color: #2f6fd0; color: #fff; }
+  #write input[type=text], #write input[type=date] { width: 100%; border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; font-family: inherit; font-size: 16px; color: #333; background: #fff; }
+  #write textarea { width: 100%; height: 130px; resize: none; border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; font-family: inherit; font-size: 16px; line-height: 1.6; color: #333; background: #fff; }
+  .song-input { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .song-input .row1 { display: flex; align-items: center; gap: 8px; background: #fdecea; border: 1px solid #f5c6c0; border-radius: 8px; padding: 9px 10px; }
+  .song-input .row1 .yt-mini { width: 26px; height: 19px; flex-shrink: 0; border-radius: 5px; background: #ff0000; color: #fff; text-align: center; line-height: 19px; font-size: 10px; }
+  .song-input .row1 input { flex: 1; border: none; outline: none; background: transparent; font-family: inherit; font-size: 16px; color: #333; padding: 0; min-width: 0; }
+  .song-input .row2 { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #eee; }
+  .song-input .row2 .n { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; background: #e8f0fe; color: #2f6fd0; text-align: center; line-height: 24px; font-size: 13px; }
+  .song-input .row2 input { flex: 1; border: none; outline: none; font-family: inherit; font-size: 16px; color: #333; padding: 0; min-width: 0; }
+  .song-input .row2 .x { border: none; background: none; color: #bbb; font-size: 18px; font-family: inherit; flex-shrink: 0; }
+  .add-song { width: 100%; padding: 11px; border: 1px dashed #2f6fd0; border-radius: 10px; background: #f2f7ff; color: #2f6fd0; font-family: inherit; font-size: 15px; }
+  .post-btn { margin-top: auto; width: 100%; padding: 14px; border: none; border-radius: 12px; background: #2f6fd0; color: #fff; font-family: inherit; font-size: 17px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="logo">📢 중등부 알림장</h1>
+    <p id="today"></p>
+  </header>
+  <div class="tabs" id="tabs">
+    <button data-tab="notice" class="on">공지</button>
+    <button data-tab="schedule">일정</button>
+    <button data-tab="event">행사</button>
+    <button data-tab="worship">예배</button>
+  </div>
+  <div id="list"></div>
+  <button id="fab" title="글쓰기">＋</button>
+
+  <!-- 글쓰기 -->
+  <div id="write">
+    <header>
+      <h1>글쓰기</h1>
+      <button id="write-close">✕</button>
+    </header>
+    <div class="body">
+      <div>
+        <label>종류</label>
+        <div class="seg" id="type-seg">
+          <button data-type="notice" class="on">공지</button>
+          <button data-type="schedule">일정</button>
+          <button data-type="event">행사</button>
+          <button data-type="worship">예배</button>
+        </div>
+      </div>
+      <div>
+        <label id="label-date">날짜</label>
+        <input type="date" id="f-date">
+      </div>
+      <div id="field-tag">
+        <label>태그 (선택)</label>
+        <input type="text" id="f-tag" placeholder="예: 중요, 모집">
+      </div>
+      <div>
+        <label id="label-title">제목</label>
+        <input type="text" id="f-title" placeholder="제목을 적어주세요">
+      </div>
+      <div id="field-verse" style="display:none">
+        <label>말씀</label>
+        <input type="text" id="f-verse" placeholder="예: 시편 23:1-6">
+      </div>
+      <div id="field-content">
+        <label>내용</label>
+        <textarea id="f-content" placeholder="내용을 적어주세요"></textarea>
+      </div>
+      <div id="field-songs" style="display:none">
+        <label>찬양 목록</label>
+        <div id="song-list"></div>
+        <button class="add-song" id="add-song">＋ 찬양 추가</button>
+      </div>
+      <button class="post-btn" id="post-btn">올리기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB_KEY = 'notice-app-db-v1';
+const TABS = ['notice', 'schedule', 'event', 'worship'];
+const TAB_NAMES = { notice: '공지', schedule: '일정', event: '행사', worship: '예배' };
+
+function seed() {
+  return [
+    { id: 'n1', type: 'notice', tag: '중요', title: '12월 성탄 예배 안내', content: '12월 25일 성탄 예배는 오전 11시에 본당에서 드려요. 중등부는 10시 30분까지 와주세요.', date: '2026-12-05', createdAt: 3 },
+    { id: 'n2', type: 'notice', tag: '모집', title: '겨울 수련회 신청 안내', content: '겨울 수련회 신청을 받아요. 12월 20일까지 신청해주세요. 장소와 준비물은 신청 후에 알려드릴게요.', date: '2026-12-03', createdAt: 2 },
+    { id: 'n3', type: 'notice', tag: '모집', title: '중등부 찬양팀 모집', content: '찬양팀에서 함께 섬길 친구를 모집해요. 악기나 노래에 관심 있는 친구는 선생님께 말해주세요.', date: '2026-12-01', createdAt: 1 },
+    { id: 's1', type: 'schedule', day: '일', daySub: '매주', title: '주일 예배', content: '오전 11시 · 본당\n중등부 모임 오후 1시 · 중등부실', date: '', createdAt: 4 },
+    { id: 's2', type: 'schedule', day: '수', daySub: '매주', title: '수요 예배', content: '오후 7시 30분 · 본당', date: '', createdAt: 3 },
+    { id: 's3', type: 'schedule', day: '토', daySub: '매주', title: '중등부 QT 모임', content: '오전 10시 · 중등부실\n청매묵상 앱으로 QT 나누기', date: '', createdAt: 2 },
+    { id: 's4', type: 'schedule', day: '25', daySub: '12월', title: '성탄 예배', content: '오전 11시 · 본당\n중등부는 10시 30분까지', date: '2026-12-25', createdAt: 1 },
+    { id: 'e1', type: 'event', day: '25', daySub: '12월', title: '성탄 예배', content: '오전 11시 · 본당\n중등부는 10시 30분까지 와주세요.', date: '2026-12-25', createdAt: 3 },
+    { id: 'e2', type: 'event', day: '12', daySub: '12월', title: '중등부 체육대회', content: '오후 2시 · 운동장\n반별 대항전, 간식 준비돼요.', date: '2026-12-12', createdAt: 2 },
+    { id: 'e3', type: 'event', day: '15', daySub: '1월', title: '겨울 수련회', content: '1월 15일~17일 · 수련회 장소\n신청은 12월 20일까지.', date: '2027-01-15', createdAt: 1 },
+    { id: 'w1', type: 'worship', date: '2026-12-07', title: '주님은 나의 목자', verse: '시편 23:1-6', verseText: '여호와는 나의 목자시니 내게 부족함이 없으리로다', songs: [
+      { name: '주님은 나의 목자', url: 'https://youtu.be/xxxx', part: '입례' },
+      { name: '은혜', url: 'https://youtu.be/yyyy', part: '찬양' },
+      { name: '주의 사랑', url: '', part: '찬양' },
+      { name: '드리는 마음', url: '', part: '헌금' },
+      { name: '주님의 축복', url: '', part: '축도' }
+    ], createdAt: 2 },
+    { id: 'w2', type: 'worship', date: '2026-12-14', title: '기쁨으로 나아가라', verse: '빌립보서 4:4-7', verseText: '주 안에서 항상 기뻐하라', songs: [
+      { name: '기쁨으로 나아가라', url: 'https://youtu.be/zzzz', part: '입례' },
+      { name: '주의 은혜', url: '', part: '찬양' },
+      { name: '평화의 노래', url: '', part: '찬양' }
+    ], createdAt: 1 }
+  ];
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  const data = seed();
+  save(data);
+  return data;
+}
+function save(posts) { localStorage.setItem(DB_KEY, JSON.stringify(posts)); }
+
+let posts = load();
+let tab = 'notice';
+let admin = false; // 비밀 탭(로고 5번)으로만 켜지는 관리자 모드
+let editingId = null;
+let writeType = 'notice';
+
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function fmtDate(d) {
+  if (!d) return '';
+  const p = d.split('-');
+  if (p.length !== 3) return d;
+  return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일';
+}
+function worshipDateLabel(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T12:00:00');
+  const wd = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
+  return Number(d.split('-')[1]) + '월 ' + Number(d.split('-')[2]) + '일 ' + wd + '요일 예배';
+}
+
+function render() {
+  document.getElementById('today').textContent = fmtDate(new Date().toISOString().slice(0, 10)) + ' ' + ['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()] + '요일';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const list = document.getElementById('list');
+  const items = posts.filter(p => p.type === tab).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">아직 ' + TAB_NAMES[tab] + '이 없어요.' + (admin ? '<br>＋ 버튼을 눌러 올려보세요.' : '') + '</div>';
+    return;
+  }
+  list.innerHTML = items.map(p => {
+    const actions = admin ? '<div class="actions"><button data-act="edit" data-id="' + p.id + '">수정</button><button data-act="del" data-id="' + p.id + '">삭제</button></div>' : '';
+    if (p.type === 'notice') {
+      const tagCls = p.tag === '중요' ? 'tag red' : 'tag';
+      return '<div class="card">' + (p.tag ? '<span class="' + tagCls + '">' + esc(p.tag) + '</span>' : '') +
+        '<h2>' + esc(p.title) + '</h2><p>' + esc(p.content) + '</p>' +
+        '<div class="meta">' + esc(fmtDate(p.date)) + '</div>' + actions + '</div>';
+    }
+    if (p.type === 'schedule' || p.type === 'event') {
+      const cls = p.type === 'event' ? 'card day event' : 'card day';
+      return '<div class="' + cls + '"><div class="d"><b>' + esc(p.day || '') + '</b><span>' + esc(p.daySub || '') + '</span></div>' +
+        '<div class="info"><h2>' + esc(p.title) + '</h2><p>' + esc(p.content) + '</p>' + actions + '</div></div>';
+    }
+    // worship
+    const songs = (p.songs || []).map((s, i) =>
+      '<div class="song"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(s.name) + '</span>' +
+      (s.part ? '<span class="part">' + esc(s.part) + '</span>' : '') +
+      (s.url ? '<button class="yt" data-url="' + esc(s.url) + '">▶ 유튜브</button>' : '') + '</div>').join('');
+    return '<div class="card worship"><div class="date-line">' + esc(worshipDateLabel(p.date)) + '</div>' +
+      '<h2>' + esc(p.title) + '</h2>' +
+      '<div class="verse">말씀 <b>' + esc(p.verse || '') + '</b>' + (p.verseText ? ' · ' + esc(p.verseText) : '') + '</div>' +
+      songs + actions + '</div>';
+  }).join('');
+}
+
+// 탭 전환
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  tab = b.dataset.tab;
+  render();
+});
+
+// 목록 액션 (수정/삭제/유튜브)
+document.getElementById('list').addEventListener('click', e => {
+  const yt = e.target.closest('.yt');
+  if (yt) { window.open(yt.dataset.url, '_blank'); return; }
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const p = posts.find(x => x.id === id);
+  if (!p) return;
+  if (btn.dataset.act === 'del') {
+    if (confirm('이 글을 삭제할까요?')) {
+      posts = posts.filter(x => x.id !== id);
+      save(posts); render();
+    }
+  } else if (btn.dataset.act === 'edit') {
+    openWrite(p.type, p);
+  }
+});
+
+// 글쓰기 열기/닫기
+function openWrite(type, post) {
+  writeType = type || 'notice';
+  editingId = post ? post.id : null;
+  document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('on', b.dataset.type === writeType));
+  document.getElementById('post-btn').textContent = editingId ? '수정하기' : '올리기';
+  syncWriteFields();
+  if (post) {
+    document.getElementById('f-date').value = post.date || '';
+    document.getElementById('f-tag').value = post.tag || '';
+    document.getElementById('f-title').value = post.title || '';
+    document.getElementById('f-verse').value = post.verse || '';
+    document.getElementById('f-content').value = post.content || '';
+    if (post.type === 'worship') renderSongInputs(post.songs || []);
+  } else {
+    document.getElementById('f-date').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('f-tag').value = '';
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-verse').value = '';
+    document.getElementById('f-content').value = '';
+    renderSongInputs([{ name: '', url: '' }, { name: '', url: '' }, { name: '', url: '' }]);
+  }
+  document.getElementById('write').classList.add('open');
+}
+function closeWrite() { document.getElementById('write').classList.remove('open'); }
+
+function syncWriteFields() {
+  const isW = writeType === 'worship';
+  document.getElementById('field-verse').style.display = isW ? '' : 'none';
+  document.getElementById('field-songs').style.display = isW ? '' : 'none';
+  document.getElementById('field-content').style.display = isW ? 'none' : '';
+  document.getElementById('field-tag').style.display = writeType === 'notice' ? '' : 'none';
+  document.getElementById('label-date').textContent = isW ? '예배 날짜' : '날짜';
+  document.getElementById('label-title').textContent = isW ? '제목 (설교 제목)' : '제목';
+  if (isW && !document.getElementById('song-list').children.length) {
+    renderSongInputs([{ name: '', url: '' }, { name: '', url: '' }, { name: '', url: '' }]);
+  }
+}
+
+function renderSongInputs(songs) {
+  const box = document.getElementById('song-list');
+  box.innerHTML = '';
+  songs.forEach((s, i) => {
+    const div = document.createElement('div');
+    div.className = 'song-input';
+    div.innerHTML =
+      '<div class="row1"><span class="yt-mini">▶</span><input type="text" class="s-url" value="' + esc(s.url || '') + '" placeholder="유튜브 링크"></div>' +
+      '<div class="row2"><span class="n">' + (i + 1) + '</span><input type="text" class="s-name" value="' + esc(s.name || '') + '" placeholder="찬양 이름"><button class="x" type="button">×</button></div>';
+    div.querySelector('.x').addEventListener('click', () => {
+      div.remove();
+      renumberSongs();
+    });
+    box.appendChild(div);
+  });
+  renumberSongs();
+}
+function renumberSongs() {
+  document.querySelectorAll('#song-list .song-input .row2 .n').forEach((el, i) => { el.textContent = i + 1; });
+}
+
+document.getElementById('add-song').addEventListener('click', () => {
+  const box = document.getElementById('song-list');
+  const div = document.createElement('div');
+  div.className = 'song-input';
+  div.innerHTML =
+    '<div class="row1"><span class="yt-mini">▶</span><input type="text" class="s-url" value="" placeholder="유튜브 링크"></div>' +
+    '<div class="row2"><span class="n"></span><input type="text" class="s-name" value="" placeholder="찬양 이름"><button class="x" type="button">×</button></div>';
+  div.querySelector('.x').addEventListener('click', () => {
+    div.remove();
+    renumberSongs();
+  });
+  box.appendChild(div);
+  renumberSongs();
+  const inputs = document.querySelectorAll('#song-list .s-url');
+  if (inputs.length) inputs[inputs.length - 1].focus();
+});
+function readSongs() {
+  const out = [];
+  document.querySelectorAll('#song-list .song-input').forEach(div => {
+    const name = div.querySelector('.s-name').value.trim();
+    const url = div.querySelector('.s-url').value.trim();
+    if (name || url) out.push({ name, url, part: '' });
+  });
+  return out;
+}
+
+document.getElementById('type-seg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-type]');
+  if (!b) return;
+  writeType = b.dataset.type;
+  document.querySelectorAll('#type-seg button').forEach(x => x.classList.toggle('on', x === b));
+  syncWriteFields();
+});
+
+document.getElementById('fab').addEventListener('click', () => openWrite(tab));
+document.getElementById('write-close').addEventListener('click', closeWrite);
+
+// 비밀 탭: 로고 5번 누르면 관리자 모드 켜고/끄기
+let logoTaps = 0, logoTimer = null;
+document.getElementById('logo').addEventListener('click', () => {
+  logoTaps++;
+  clearTimeout(logoTimer);
+  logoTimer = setTimeout(() => { logoTaps = 0; }, 2000);
+  if (logoTaps >= 5) {
+    logoTaps = 0;
+    admin = !admin;
+    document.getElementById('fab').classList.toggle('show', admin);
+    if (!admin) closeWrite();
+    render();
+  }
+});
+
+document.getElementById('post-btn').addEventListener('click', () => {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { alert('제목을 적어주세요.'); return; }
+  const date = document.getElementById('f-date').value;
+  const base = { type: writeType, title, date, createdAt: Date.now() };
+  if (writeType === 'notice') {
+    base.tag = document.getElementById('f-tag').value.trim();
+    base.content = document.getElementById('f-content').value.trim();
+  } else if (writeType === 'worship') {
+    base.verse = document.getElementById('f-verse').value.trim();
+    base.songs = readSongs();
+    if (!base.songs.length) { alert('찬양을 하나 이상 적어주세요.'); return; }
+  } else {
+    base.content = document.getElementById('f-content').value.trim();
+    // 일정/행사: 날짜에서 요일·날짜 뱃지 자동 생성
+    if (date) {
+      const p = date.split('-');
+      const dt = new Date(date + 'T12:00:00');
+      if (writeType === 'schedule') {
+        base.day = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
+        base.daySub = '매주';
+      } else {
+        base.day = String(Number(p[2]));
+        base.daySub = Number(p[1]) + '월';
+      }
+    } else {
+      base.day = ''; base.daySub = '';
+    }
+  }
+  if (editingId) {
+    const i = posts.findIndex(x => x.id === editingId);
+    if (i >= 0) posts[i] = Object.assign({}, posts[i], base);
+  } else {
+    base.id = 'p' + Date.now();
+    posts.push(base);
+  }
+  save(posts);
+  closeWrite();
+  tab = writeType;
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
