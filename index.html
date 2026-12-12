@@ -57,6 +57,11 @@
   .song .t { font-size: 16px; color: #333; }
   .song .part { margin-left: auto; font-size: 12px; color: #aaa; white-space: nowrap; }
   .song .yt { flex-shrink: 0; height: 26px; border-radius: 8px; background: #ff0000; color: #fff; border: none; font-size: 12px; line-height: 26px; padding: 0 9px; font-family: inherit; }
+  /* 관리자 바 */
+  #admin-bar { background: #fff8e6; border-bottom: 1px solid #f0e2b6; padding: 10px 16px; font-size: 13px; color: #7a6414; line-height: 1.6; }
+  #admin-bar .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #admin-bar button { background: #2f6fd0; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; font-family: inherit; font-size: 13px; }
+  #admin-bar button.ghost { background: #fff; color: #2f6fd0; border: 1px solid #c8dbf8; }
   /* FAB — 관리자 모드에서만 보임 */
   #fab { display: none; position: fixed; right: 18px; bottom: 28px; width: 56px; height: 56px; border-radius: 50%; background: #2f6fd0; color: #fff; border: none; font-size: 28px; box-shadow: 0 4px 14px rgba(47,111,208,0.45); font-family: inherit; z-index: 20; }
   #fab.show { display: block; }
@@ -96,10 +101,9 @@
   </header>
   <div class="tabs" id="tabs">
     <button data-tab="notice" class="on">공지</button>
-    <button data-tab="schedule">일정</button>
-    <button data-tab="event">행사</button>
     <button data-tab="worship">예배</button>
   </div>
+  <div id="admin-bar" style="display:none"></div>
   <div id="list"></div>
   <button id="fab" title="글쓰기">＋</button>
 
@@ -114,8 +118,6 @@
         <label>종류</label>
         <div class="seg" id="type-seg">
           <button data-type="notice" class="on">공지</button>
-          <button data-type="schedule">일정</button>
-          <button data-type="event">행사</button>
           <button data-type="worship">예배</button>
         </div>
       </div>
@@ -154,23 +156,19 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const DB_KEY = 'notice-app-db-v1';
-const TABS = ['notice', 'schedule', 'event', 'worship'];
-const TAB_NAMES = { notice: '공지', schedule: '일정', event: '행사', worship: '예배' };
+const TABS = ['notice', 'worship'];
+const TAB_NAMES = { notice: '공지', worship: '예배' };
 
 function seed() {
   return [
     { id: 'n1', type: 'notice', tag: '중요', title: '12월 성탄 예배 안내', content: '12월 25일 성탄 예배는 오전 11시에 본당에서 드려요. 중등부는 10시 30분까지 와주세요.', date: '2026-12-05', createdAt: 3 },
     { id: 'n2', type: 'notice', tag: '모집', title: '겨울 수련회 신청 안내', content: '겨울 수련회 신청을 받아요. 12월 20일까지 신청해주세요. 장소와 준비물은 신청 후에 알려드릴게요.', date: '2026-12-03', link: 'https://forms.gle/xxxx', linkLabel: '신청하기', createdAt: 2 },
     { id: 'n3', type: 'notice', tag: '모집', title: '중등부 찬양팀 모집', content: '찬양팀에서 함께 섬길 친구를 모집해요. 악기나 노래에 관심 있는 친구는 선생님께 말해주세요.', date: '2026-12-01', createdAt: 1 },
-    { id: 's1', type: 'schedule', day: '일', daySub: '매주', title: '주일 예배', content: '오전 11시 · 본당\n중등부 모임 오후 1시 · 중등부실', date: '', createdAt: 4 },
-    { id: 's2', type: 'schedule', day: '수', daySub: '매주', title: '수요 예배', content: '오후 7시 30분 · 본당', date: '', createdAt: 3 },
-    { id: 's3', type: 'schedule', day: '토', daySub: '매주', title: '중등부 QT 모임', content: '오전 10시 · 중등부실\n청매묵상 앱으로 QT 나누기', date: '', createdAt: 2 },
-    { id: 's4', type: 'schedule', day: '25', daySub: '12월', title: '성탄 예배', content: '오전 11시 · 본당\n중등부는 10시 30분까지', date: '2026-12-25', createdAt: 1 },
-    { id: 'e1', type: 'event', day: '25', daySub: '12월', title: '성탄 예배', content: '오전 11시 · 본당\n중등부는 10시 30분까지 와주세요.', date: '2026-12-25', createdAt: 3 },
-    { id: 'e2', type: 'event', day: '12', daySub: '12월', title: '중등부 체육대회', content: '오후 2시 · 운동장\n반별 대항전, 간식 준비돼요.', date: '2026-12-12', createdAt: 2 },
-    { id: 'e3', type: 'event', day: '15', daySub: '1월', title: '겨울 수련회', content: '1월 15일~17일 · 수련회 장소\n신청은 12월 20일까지.', date: '2027-01-15', createdAt: 1 },
     { id: 'w1', type: 'worship', date: '2026-12-07', title: '주님은 나의 목자', verse: '시편 23:1-6', verseText: '여호와는 나의 목자시니 내게 부족함이 없으리로다', songs: [
       { name: '주님은 나의 목자', url: 'https://youtu.be/xxxx', part: '입례' },
       { name: '은혜', url: 'https://youtu.be/yyyy', part: '찬양' },
@@ -186,18 +184,42 @@ function seed() {
   ];
 }
 
-function load() {
+const CACHE_KEY = 'notice-app-cache-v1';
+const MIGRATED_KEY = 'notice-app-migrated-v1';
+
+function loadLocal() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return JSON.parse(raw).filter(p => p.type === 'notice' || p.type === 'worship');
   } catch (e) {}
   const data = seed();
-  save(data);
+  try { localStorage.setItem(DB_KEY, JSON.stringify(data)); } catch (e) {}
   return data;
 }
-function save(posts) { localStorage.setItem(DB_KEY, JSON.stringify(posts)); }
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
 
-let posts = load();
+let localPosts = loadLocal();   // 이 폰에 있던 글 (서버로 올리기 전 원본)
+let serverPosts = null;         // null = 아직 서버 연결 안 됨
+let syncState = 'connecting';   // connecting | ok | error
+let currentUser = null;
+let posts = loadCache() || localPosts;  // 화면에 보여줄 글
+
+function refreshPosts() {
+  const migrated = (() => { try { return localStorage.getItem(MIGRATED_KEY) === '1'; } catch (e) { return false; } })();
+  if (serverPosts !== null && (serverPosts.length > 0 || migrated)) {
+    posts = serverPosts;
+  } else if (serverPosts !== null && serverPosts.length === 0) {
+    posts = localPosts; // 서버가 비어 있으면 이 폰 글이라도 보여줘요 (올리기 전)
+  }
+  render();
+  renderAdminBar();
+}
 let tab = 'notice';
 let admin = false; // 비밀 탭(로고 5번)으로만 켜지는 관리자 모드
 let editingId = null;
@@ -242,11 +264,6 @@ function render() {
         '<h2>' + esc(p.title) + '</h2><p>' + esc(p.content) + '</p>' +
         '<div class="meta">' + esc(fmtDate(p.date)) + '</div>' + linkBtn + actions + '</div>';
     }
-    if (p.type === 'schedule' || p.type === 'event') {
-      const cls = p.type === 'event' ? 'card day event' : 'card day';
-      return '<div class="' + cls + '"><div class="d"><b>' + esc(p.day || '') + '</b><span>' + esc(p.daySub || '') + '</span></div>' +
-        '<div class="info"><h2>' + esc(p.title) + '</h2><p>' + esc(p.content) + '</p>' + actions + '</div></div>';
-    }
     // worship
     const songs = (p.songs || []).map((s, i) =>
       '<div class="song"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(s.name) + '</span>' +
@@ -277,9 +294,8 @@ document.getElementById('list').addEventListener('click', e => {
   const p = posts.find(x => x.id === id);
   if (!p) return;
   if (btn.dataset.act === 'del') {
-    if (confirm('이 글을 삭제할까요?')) {
-      posts = posts.filter(x => x.id !== id);
-      save(posts); render();
+    if (confirm('이 글을 삭제할까요? 모든 폰에서 사라져요.')) {
+      deletePost(id);
     }
   } else if (btn.dataset.act === 'edit') {
     openWrite(p.type, p);
@@ -400,6 +416,7 @@ document.getElementById('logo').addEventListener('click', () => {
     document.getElementById('fab').classList.toggle('show', admin);
     if (!admin) closeWrite();
     render();
+    renderAdminBar();
   }
 });
 
@@ -417,35 +434,119 @@ document.getElementById('post-btn').addEventListener('click', () => {
     base.verse = document.getElementById('f-verse').value.trim();
     base.songs = readSongs();
     if (!base.songs.length) { alert('찬양을 하나 이상 적어주세요.'); return; }
-  } else {
-    base.content = document.getElementById('f-content').value.trim();
-    // 일정/행사: 날짜에서 요일·날짜 뱃지 자동 생성
-    if (date) {
-      const p = date.split('-');
-      const dt = new Date(date + 'T12:00:00');
-      if (writeType === 'schedule') {
-        base.day = ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
-        base.daySub = '매주';
-      } else {
-        base.day = String(Number(p[2]));
-        base.daySub = Number(p[1]) + '월';
-      }
+  }
+  savePost(base, editingId);
+});
+
+async function savePost(base, editId) {
+  if (!await ensureLogin()) return;
+  const btn = document.getElementById('post-btn');
+  btn.disabled = true;
+  try {
+    if (editId && serverPosts && serverPosts.some(x => x.id === editId)) {
+      const old = serverPosts.find(x => x.id === editId);
+      const merged = Object.assign({}, old, base);
+      delete merged.id;
+      await db.collection('noticePosts').doc(editId).set(merged);
     } else {
-      base.day = ''; base.daySub = '';
+      await db.collection('noticePosts').add(base);
+    }
+    try { localStorage.setItem(MIGRATED_KEY, '1'); } catch (e) {}
+    closeWrite();
+    tab = base.type;
+    render();
+  } catch (e) {
+    alert(writeErrorMsg(e));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deletePost(id) {
+  if (!await ensureLogin()) return;
+  try {
+    if (serverPosts && serverPosts.some(x => x.id === id)) {
+      await db.collection('noticePosts').doc(id).delete();
+    } else {
+      // 아직 서버에 없는 이 폰 글
+      localPosts = localPosts.filter(x => x.id !== id);
+      try { localStorage.setItem(DB_KEY, JSON.stringify(localPosts)); } catch (e) {}
+      refreshPosts();
+    }
+  } catch (e) {
+    alert(writeErrorMsg(e));
+  }
+}
+
+function writeErrorMsg(e) {
+  if (e && e.code === 'permission-denied') {
+    return '서버 설정이 아직 끝나지 않아서 저장할 수 없어요.\n파이어베이스 규칙에 noticePosts를 추가하고 게시해주세요.';
+  }
+  return '저장하지 못했어요. 인터넷 연결을 확인하고 다시 시도해주세요.';
+}
+
+async function ensureLogin() {
+  if (currentUser) return true;
+  alert('글을 쓰려면 구글 로그인이 필요해요. 로그인 화면으로 이동합니다.');
+  await signIn();
+  return !!currentUser;
+}
+
+async function signIn() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(provider);
+  } catch (e) {
+    if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request')) {
+      try { await auth.signInWithRedirect(provider); } catch (e2) {}
     }
   }
-  if (editingId) {
-    const i = posts.findIndex(x => x.id === editingId);
-    if (i >= 0) posts[i] = Object.assign({}, posts[i], base);
-  } else {
-    base.id = 'p' + Date.now();
-    posts.push(base);
+}
+
+async function migrateLocal() {
+  if (!await ensureLogin()) return;
+  const targets = localPosts.filter(p => p.type === 'notice' || p.type === 'worship');
+  if (!targets.length) { alert('올릴 글이 없어요.'); return; }
+  if (!confirm('이 폰에 있는 글 ' + targets.length + '개를 서버로 올릴까요?\n올리면 모든 폰에서 보여요.')) return;
+  try {
+    const batch = db.batch();
+    targets.forEach(p => {
+      const data = Object.assign({}, p);
+      delete data.id;
+      batch.set(db.collection('noticePosts').doc(), data);
+    });
+    await batch.commit();
+    try { localStorage.setItem(MIGRATED_KEY, '1'); } catch (e) {}
+    alert('서버로 올렸어요. 이제 모든 폰에서 같은 글이 보여요.');
+  } catch (e) {
+    alert(writeErrorMsg(e));
   }
-  save(posts);
-  closeWrite();
-  tab = writeType;
-  render();
-});
+}
+
+function renderAdminBar() {
+  const bar = document.getElementById('admin-bar');
+  if (!admin) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  bar.style.display = '';
+  const syncTxt = syncState === 'ok' ? '서버 연결됨 · 모든 폰에 실시간 반영돼요'
+    : syncState === 'error' ? '서버 연결 안 됨 · 파이어베이스 규칙 게시가 필요해요'
+    : '서버 연결 중…';
+  const userTxt = currentUser ? ('로그인: ' + esc(currentUser.email || '')) : '로그인 안 됨 (글쓰려면 로그인 필요)';
+  const needMigrate = serverPosts !== null && serverPosts.length === 0 && localPosts.length > 0;
+  bar.innerHTML =
+    '<div class="row"><b>관리자 모드</b><span>' + syncTxt + '</span></div>' +
+    '<div class="row" style="margin-top:6px"><span>' + userTxt + '</span>' +
+    (currentUser
+      ? '<button class="ghost" id="ab-logout">로그아웃</button>'
+      : '<button id="ab-login">구글 로그인</button>') +
+    (needMigrate ? '<button id="ab-migrate">이 폰 글 ' + localPosts.length + '개 서버로 올리기</button>' : '') +
+    '</div>';
+  const loginBtn = document.getElementById('ab-login');
+  if (loginBtn) loginBtn.addEventListener('click', signIn);
+  const logoutBtn = document.getElementById('ab-logout');
+  if (logoutBtn) logoutBtn.addEventListener('click', () => auth.signOut());
+  const migBtn = document.getElementById('ab-migrate');
+  if (migBtn) migBtn.addEventListener('click', migrateLocal);
+}
 
 // PWA: 서비스 워커 등록 + 앱 설치 버튼
 if ('serviceWorker' in navigator) {
@@ -482,6 +583,36 @@ installBtn.addEventListener('click', async () => {
   }
   alert('이 브라우저에서는 앱 설치를 지원하지 않아요. 크롬 브라우저로 열어주세요.');
 });
+
+// ---------- Firebase: 모든 기기 실시간 동기화 ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyD56JlyCoDYOhfIC7tLuU1wxlhFS2e7Djk",
+  authDomain: "cheongmae.firebaseapp.com",
+  projectId: "cheongmae",
+  storageBucket: "cheongmae.firebasestorage.app",
+  messagingSenderId: "797562007046",
+  appId: "1:797562007046:web:ec5f33af6363996e5edd87"
+};
+let auth = null, db = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+  auth.getRedirectResult().catch(() => {});
+  auth.onAuthStateChanged(u => { currentUser = u; renderAdminBar(); });
+  db.collection('noticePosts').onSnapshot(snap => {
+    serverPosts = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
+      .filter(p => p.type === 'notice' || p.type === 'worship');
+    syncState = 'ok';
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(serverPosts)); } catch (e) {}
+    refreshPosts();
+  }, err => {
+    syncState = 'error';
+    renderAdminBar();
+  });
+} catch (e) {
+  syncState = 'error';
+}
 
 render();
 </script>
