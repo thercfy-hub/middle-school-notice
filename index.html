@@ -100,7 +100,8 @@
     <p id="today"></p>
   </header>
   <div class="tabs" id="tabs">
-    <button data-tab="notice" class="on">공지</button>
+    <button data-tab="meditation" class="on">묵상</button>
+    <button data-tab="notice">공지</button>
     <button data-tab="worship">예배</button>
   </div>
   <div id="admin-bar" style="display:none"></div>
@@ -117,7 +118,8 @@
       <div>
         <label>종류</label>
         <div class="seg" id="type-seg">
-          <button data-type="notice" class="on">공지</button>
+          <button data-type="meditation" class="on">묵상</button>
+          <button data-type="notice">공지</button>
           <button data-type="worship">예배</button>
         </div>
       </div>
@@ -161,8 +163,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const DB_KEY = 'notice-app-db-v1';
-const TABS = ['notice', 'worship'];
-const TAB_NAMES = { notice: '공지', worship: '예배' };
+const TABS = ['meditation', 'notice', 'worship'];
+const TAB_NAMES = { meditation: '묵상', notice: '공지', worship: '예배' };
 
 function seed() {
   return [
@@ -190,7 +192,7 @@ const MIGRATED_KEY = 'notice-app-migrated-v1';
 function loadLocal() {
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw).filter(p => p.type === 'notice' || p.type === 'worship');
+    if (raw) return JSON.parse(raw).filter(p => p.type === 'meditation' || p.type === 'notice' || p.type === 'worship');
   } catch (e) {}
   const data = seed();
   try { localStorage.setItem(DB_KEY, JSON.stringify(data)); } catch (e) {}
@@ -220,10 +222,10 @@ function refreshPosts() {
   render();
   renderAdminBar();
 }
-let tab = 'notice';
+let tab = 'meditation';
 let admin = false; // 비밀 탭(로고 5번)으로만 켜지는 관리자 모드
 let editingId = null;
-let writeType = 'notice';
+let writeType = 'meditation';
 
 function normUrl(u) {
   u = (u || '').trim();
@@ -252,11 +254,17 @@ function render() {
   const list = document.getElementById('list');
   const items = posts.filter(p => p.type === tab).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (!items.length) {
-    list.innerHTML = '<div class="empty">아직 ' + TAB_NAMES[tab] + '이 없어요.' + (admin ? '<br>＋ 버튼을 눌러 올려보세요.' : '') + '</div>';
+    list.innerHTML = '<div class="empty">아직 ' + TAB_NAMES[tab] + (tab === 'meditation' ? '이' : '가') + ' 없어요.' + (admin ? '<br>＋ 버튼을 눌러 올려보세요.' : '') + '</div>';
     return;
   }
   list.innerHTML = items.map(p => {
     const actions = admin ? '<div class="actions"><button data-act="edit" data-id="' + p.id + '">수정</button><button data-act="del" data-id="' + p.id + '">삭제</button></div>' : '';
+    if (p.type === 'meditation') {
+      return '<div class="card worship"><div class="date-line">' + esc(fmtDate(p.date)) + ' 묵상</div>' +
+        '<h2>' + esc(p.title) + '</h2>' +
+        (p.verse ? '<div class="verse">말씀 <b>' + esc(p.verse) + '</b></div>' : '') +
+        (p.content ? '<p>' + esc(p.content) + '</p>' : '') + actions + '</div>';
+    }
     if (p.type === 'notice') {
       const tagCls = p.tag === '중요' ? 'tag red' : 'tag';
       const linkBtn = p.link ? '<a class="link-btn" href="' + esc(normUrl(p.link)) + '" target="_blank" rel="noopener">' + esc(p.linkLabel || '바로가기') + '</a>' : '';
@@ -304,7 +312,7 @@ document.getElementById('list').addEventListener('click', e => {
 
 // 글쓰기 열기/닫기
 function openWrite(type, post) {
-  writeType = type || 'notice';
+  writeType = type || 'meditation';
   editingId = post ? post.id : null;
   document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('on', b.dataset.type === writeType));
   document.getElementById('post-btn').textContent = editingId ? '수정하기' : '올리기';
@@ -334,12 +342,12 @@ function closeWrite() { document.getElementById('write').classList.remove('open'
 
 function syncWriteFields() {
   const isW = writeType === 'worship';
-  document.getElementById('field-verse').style.display = isW ? '' : 'none';
+  document.getElementById('field-verse').style.display = (isW || writeType === 'meditation') ? '' : 'none';
   document.getElementById('field-songs').style.display = isW ? '' : 'none';
   document.getElementById('field-content').style.display = isW ? 'none' : '';
   document.getElementById('field-tag').style.display = writeType === 'notice' ? '' : 'none';
   document.getElementById('field-link').style.display = writeType === 'notice' ? '' : 'none';
-  document.getElementById('label-date').textContent = isW ? '예배 날짜' : '날짜';
+  document.getElementById('label-date').textContent = isW ? '예배 날짜' : writeType === 'meditation' ? '묵상 날짜' : '날짜';
   document.getElementById('label-title').textContent = isW ? '제목 (설교 제목)' : '제목';
   if (isW && !document.getElementById('song-list').children.length) {
     renderSongInputs([{ name: '', url: '' }, { name: '', url: '' }, { name: '', url: '' }]);
@@ -430,6 +438,9 @@ document.getElementById('post-btn').addEventListener('click', () => {
     base.content = document.getElementById('f-content').value.trim();
     base.link = normUrl(document.getElementById('f-link').value);
     base.linkLabel = document.getElementById('f-link-label').value.trim();
+  } else if (writeType === 'meditation') {
+    base.verse = document.getElementById('f-verse').value.trim();
+    base.content = document.getElementById('f-content').value.trim();
   } else if (writeType === 'worship') {
     base.verse = document.getElementById('f-verse').value.trim();
     base.songs = readSongs();
@@ -505,7 +516,7 @@ async function signIn() {
 
 async function migrateLocal() {
   if (!await ensureLogin()) return;
-  const targets = localPosts.filter(p => p.type === 'notice' || p.type === 'worship');
+  const targets = localPosts.filter(p => p.type === 'meditation' || p.type === 'notice' || p.type === 'worship');
   if (!targets.length) { alert('올릴 글이 없어요.'); return; }
   if (!confirm('이 폰에 있는 글 ' + targets.length + '개를 서버로 올릴까요?\n올리면 모든 폰에서 보여요.')) return;
   try {
@@ -602,7 +613,7 @@ try {
   auth.onAuthStateChanged(u => { currentUser = u; renderAdminBar(); });
   db.collection('noticePosts').onSnapshot(snap => {
     serverPosts = snap.docs.map(d => Object.assign({ id: d.id }, d.data()))
-      .filter(p => p.type === 'notice' || p.type === 'worship');
+      .filter(p => p.type === 'meditation' || p.type === 'notice' || p.type === 'worship');
     syncState = 'ok';
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(serverPosts)); } catch (e) {}
     refreshPosts();
