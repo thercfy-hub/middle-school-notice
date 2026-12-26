@@ -25,6 +25,8 @@
   .tabs { display: flex; background: #fff; border-bottom: 1px solid #e8e8ea; padding: 0 8px; position: sticky; top: 85px; z-index: 10; }
   .tabs button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 12px 0 10px; font-family: inherit; font-size: 16px; color: #999; }
   .tabs button.on { color: #2f6fd0; border-bottom-color: #2f6fd0; }
+  #meditation-link { padding: 14px 16px 0; }
+  #meditation-link a { display: block; background: #2f6fd0; color: #fff; border-radius: 12px; padding: 14px; font-size: 17px; text-align: center; text-decoration: none; }
   #list { flex: 1; padding: 14px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
   .empty { text-align: center; color: #aaa; font-size: 15px; padding: 60px 0; line-height: 1.8; }
   .card { background: #fff; border: 1px solid #e8e8ea; border-radius: 12px; padding: 15px 16px; }
@@ -104,6 +106,7 @@
     <button data-tab="notice">공지</button>
     <button data-tab="worship">예배</button>
   </div>
+  <div id="meditation-link"><a href="https://sum.su.or.kr:8888/bible/today" target="_blank" rel="noopener">📖 청소년 매일성경</a></div>
   <div id="admin-bar" style="display:none"></div>
   <div id="list"></div>
   <button id="fab" title="글쓰기">＋</button>
@@ -251,6 +254,7 @@ function worshipDateLabel(d) {
 function render() {
   document.getElementById('today').textContent = fmtDate(new Date().toISOString().slice(0, 10)) + ' ' + ['일', '월', '화', '수', '목', '금', '토'][new Date().getDay()] + '요일';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.getElementById('meditation-link').style.display = tab === 'meditation' ? '' : 'none';
   const list = document.getElementById('list');
   const items = posts.filter(p => p.type === tab).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   if (!items.length) {
