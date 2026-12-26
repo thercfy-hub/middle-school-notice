@@ -89,6 +89,15 @@
   .song-input .row2 input { flex: 1; border: none; outline: none; font-family: inherit; font-size: 16px; color: #333; padding: 0; min-width: 0; }
   .song-input .row2 .x { border: none; background: none; color: #bbb; font-size: 18px; font-family: inherit; flex-shrink: 0; }
   .add-song { width: 100%; padding: 11px; border: 1px dashed #2f6fd0; border-radius: 10px; background: #f2f7ff; color: #2f6fd0; font-family: inherit; font-size: 15px; }
+  /* 매일성경 뷰어 (확대/축소) */
+  #viewer { position: fixed; inset: 0; background: #fff; z-index: 40; display: none; flex-direction: column; max-width: 520px; margin: 0 auto; }
+  #viewer.open { display: flex; }
+  #viewer header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; }
+  #viewer header h1 { flex: 1; font-size: 18px; }
+  #viewer header button, #viewer header a { background: #e8f0fe; color: #2f6fd0; border: 1px solid #c8dbf8; border-radius: 8px; padding: 6px 11px; font-family: inherit; font-size: 15px; text-decoration: none; }
+  #viewer-body { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #viewer-wrap { position: relative; }
+  #viewer-frame { border: none; display: block; transform-origin: 0 0; background: #fff; }
   .post-btn { margin-top: auto; width: 100%; padding: 14px; border: none; border-radius: 12px; background: #2f6fd0; color: #fff; font-family: inherit; font-size: 17px; }
 </style>
 </head>
@@ -106,7 +115,7 @@
     <button data-tab="notice">공지</button>
     <button data-tab="worship">예배</button>
   </div>
-  <div id="meditation-link"><a href="https://sum.su.or.kr:8888/bible/today" target="_blank" rel="noopener">📖 청소년 매일성경</a></div>
+  <div id="meditation-link"><a href="https://sum.su.or.kr:8888/bible/today" id="meditation-link-a">📖 청소년 매일성경</a></div>
   <div id="admin-bar" style="display:none"></div>
   <div id="list"></div>
   <button id="fab" title="글쓰기">＋</button>
@@ -158,6 +167,17 @@
       </div>
       <button class="post-btn" id="post-btn">올리기</button>
     </div>
+  </div>
+  <!-- 매일성경 뷰어 -->
+  <div id="viewer">
+    <header>
+      <button id="viewer-close">✕ 닫기</button>
+      <h1>청소년 매일성경</h1>
+      <button id="viewer-out">－</button>
+      <button id="viewer-in">＋</button>
+      <a href="https://sum.su.or.kr:8888/bible/today" target="_blank" rel="noopener">새 창</a>
+    </header>
+    <div id="viewer-body"><div id="viewer-wrap"><iframe id="viewer-frame" title="청소년 매일성경"></iframe></div></div>
   </div>
 </div>
 
@@ -285,6 +305,38 @@ function render() {
       songs + actions + '</div>';
   }).join('');
 }
+
+// 매일성경 뷰어: 앱 안에서 열고 ＋/－ 로 확대·축소
+let viewerZoom = 1;
+function applyViewerZoom() {
+  const body = document.getElementById('viewer-body');
+  const frame = document.getElementById('viewer-frame');
+  const wrap = document.getElementById('viewer-wrap');
+  const w = body.clientWidth, h = body.clientHeight;
+  frame.style.width = w + 'px';
+  frame.style.height = h + 'px';
+  frame.style.transform = 'scale(' + viewerZoom + ')';
+  wrap.style.width = (w * viewerZoom) + 'px';
+  wrap.style.height = (h * viewerZoom) + 'px';
+}
+document.getElementById('meditation-link-a').addEventListener('click', e => {
+  e.preventDefault();
+  const frame = document.getElementById('viewer-frame');
+  if (!frame.src) frame.src = 'https://sum.su.or.kr:8888/bible/today';
+  document.getElementById('viewer').classList.add('open');
+  applyViewerZoom();
+});
+document.getElementById('viewer-close').addEventListener('click', () => {
+  document.getElementById('viewer').classList.remove('open');
+});
+document.getElementById('viewer-in').addEventListener('click', () => {
+  viewerZoom = Math.min(3, Math.round((viewerZoom + 0.25) * 100) / 100);
+  applyViewerZoom();
+});
+document.getElementById('viewer-out').addEventListener('click', () => {
+  viewerZoom = Math.max(0.75, Math.round((viewerZoom - 0.25) * 100) / 100);
+  applyViewerZoom();
+});
 
 // 탭 전환
 document.getElementById('tabs').addEventListener('click', e => {
