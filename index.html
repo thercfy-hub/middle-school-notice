@@ -123,7 +123,7 @@
           <button data-type="worship">예배</button>
         </div>
       </div>
-      <div>
+      <div id="field-date">
         <label id="label-date">날짜</label>
         <input type="date" id="f-date">
       </div>
@@ -131,7 +131,7 @@
         <label>태그 (선택)</label>
         <input type="text" id="f-tag" placeholder="예: 중요, 모집">
       </div>
-      <div>
+      <div id="field-title">
         <label id="label-title">제목</label>
         <input type="text" id="f-title" placeholder="제목을 적어주세요">
       </div>
@@ -140,7 +140,7 @@
         <input type="text" id="f-verse" placeholder="예: 시편 23:1-6">
       </div>
       <div id="field-content">
-        <label>내용</label>
+        <label id="label-content">내용</label>
         <textarea id="f-content" placeholder="내용을 적어주세요"></textarea>
       </div>
       <div id="field-link" style="display:none">
@@ -261,9 +261,7 @@ function render() {
     const actions = admin ? '<div class="actions"><button data-act="edit" data-id="' + p.id + '">수정</button><button data-act="del" data-id="' + p.id + '">삭제</button></div>' : '';
     if (p.type === 'meditation') {
       return '<div class="card worship"><div class="date-line">' + esc(fmtDate(p.date)) + ' 묵상</div>' +
-        '<h2>' + esc(p.title) + '</h2>' +
-        (p.verse ? '<div class="verse">말씀 <b>' + esc(p.verse) + '</b></div>' : '') +
-        (p.content ? '<p>' + esc(p.content) + '</p>' : '') + actions + '</div>';
+        '<p>' + esc(p.content || p.title || '') + '</p>' + actions + '</div>';
     }
     if (p.type === 'notice') {
       const tagCls = p.tag === '중요' ? 'tag red' : 'tag';
@@ -342,12 +340,19 @@ function closeWrite() { document.getElementById('write').classList.remove('open'
 
 function syncWriteFields() {
   const isW = writeType === 'worship';
-  document.getElementById('field-verse').style.display = (isW || writeType === 'meditation') ? '' : 'none';
+  const isM = writeType === 'meditation';
+  document.getElementById('field-date').style.display = isM ? 'none' : '';
+  document.getElementById('field-title').style.display = isM ? 'none' : '';
+  document.getElementById('field-verse').style.display = isW ? '' : 'none';
+  document.getElementById('label-content').textContent = isM ? '묵상' : '내용';
+  const contentBox = document.getElementById('f-content');
+  contentBox.placeholder = isM ? '묵상 내용을 그대로 붙여넣어주세요' : '내용을 적어주세요';
+  contentBox.style.height = isM ? '340px' : '130px';
   document.getElementById('field-songs').style.display = isW ? '' : 'none';
   document.getElementById('field-content').style.display = isW ? 'none' : '';
   document.getElementById('field-tag').style.display = writeType === 'notice' ? '' : 'none';
   document.getElementById('field-link').style.display = writeType === 'notice' ? '' : 'none';
-  document.getElementById('label-date').textContent = isW ? '예배 날짜' : writeType === 'meditation' ? '묵상 날짜' : '날짜';
+  document.getElementById('label-date').textContent = isW ? '예배 날짜' : '날짜';
   document.getElementById('label-title').textContent = isW ? '제목 (설교 제목)' : '제목';
   if (isW && !document.getElementById('song-list').children.length) {
     renderSongInputs([{ name: '', url: '' }, { name: '', url: '' }, { name: '', url: '' }]);
@@ -429,9 +434,11 @@ document.getElementById('logo').addEventListener('click', () => {
 });
 
 document.getElementById('post-btn').addEventListener('click', () => {
-  const title = document.getElementById('f-title').value.trim();
-  if (!title) { alert('제목을 적어주세요.'); return; }
-  const date = document.getElementById('f-date').value;
+  const title = writeType === 'meditation' ? '' : document.getElementById('f-title').value.trim();
+  if (writeType !== 'meditation' && !title) { alert('제목을 적어주세요.'); return; }
+  const date = writeType === 'meditation' && !editingId
+    ? new Date().toISOString().slice(0, 10)
+    : document.getElementById('f-date').value;
   const base = { type: writeType, title, date, createdAt: Date.now() };
   if (writeType === 'notice') {
     base.tag = document.getElementById('f-tag').value.trim();
@@ -439,8 +446,8 @@ document.getElementById('post-btn').addEventListener('click', () => {
     base.link = normUrl(document.getElementById('f-link').value);
     base.linkLabel = document.getElementById('f-link-label').value.trim();
   } else if (writeType === 'meditation') {
-    base.verse = document.getElementById('f-verse').value.trim();
     base.content = document.getElementById('f-content').value.trim();
+    if (!base.content) { alert('묵상 내용을 붙여넣어주세요.'); return; }
   } else if (writeType === 'worship') {
     base.verse = document.getElementById('f-verse').value.trim();
     base.songs = readSongs();
